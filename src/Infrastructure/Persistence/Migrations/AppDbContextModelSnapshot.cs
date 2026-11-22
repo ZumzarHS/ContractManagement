@@ -67,6 +67,9 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<DateOnly?>("EndDate")
                         .HasColumnType("date");
 
+                    b.Property<bool>("IsActionDateManuallySet")
+                        .HasColumnType("bit");
+
                     b.Property<int?>("NoticePeriodUnit")
                         .HasColumnType("int");
 
@@ -292,7 +295,7 @@ namespace Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ContractManagement.Domain.Entities.ContractHistory", b =>
                 {
                     b.HasOne("ContractManagement.Domain.Entities.Contract", "Contract")
-                        .WithMany()
+                        .WithMany("History")
                         .HasForeignKey("ContractId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -330,6 +333,8 @@ namespace Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ContractManagement.Domain.Entities.Contract", b =>
                 {
                     b.Navigation("ContractLines");
+
+                    b.Navigation("History");
                 });
 #pragma warning restore 612, 618
         }

@@ -258,7 +258,15 @@ function UpdateContractPage() {
                                     label="Action date"
                                     value={formData.actionDate}
                                     onChange={(value) =>
-                                        updateField("actionDate", value || null)
+                                        setFormData((previous) =>
+                                            previous
+                                                ? {
+                                                      ...previous,
+                                                      actionDate: value || null,
+                                                      actionDateChanged: true,
+                                                  }
+                                                : previous,
+                                        )
                                     }
                                 />
                             </Stack>
@@ -352,6 +360,7 @@ function toUpdateRequest(contract: ContractDto): UpdateContractRequest {
         startDate: contract.startDate,
         endDate: contract.endDate,
         actionDate: contract.actionDate,
+        actionDateChanged: false,
         noticePeriodValue: contract.noticePeriodValue,
         noticePeriodUnit: contract.noticePeriodUnit,
         employeeId: "",

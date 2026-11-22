@@ -9,6 +9,7 @@ namespace Api.Contracts
     DateOnly StartDate,
     DateOnly? EndDate,
     DateOnly? ActionDate,
+    bool ActionDateChanged,
     int? NoticePeriodValue,
     NoticePeriodUnit? NoticePeriodUnit,
     List<UpdateContractLineRequest> ContractLines,

@@ -9,6 +9,7 @@ public sealed record ContractListResponse(
     DateOnly StartDate,
     DateOnly? EndDate,
     DateOnly? ActionDate,
+    bool IsActionDateManuallySet,
     int? NoticePeriodValue,
     NoticePeriodUnit? NoticePeriodUnit,
     ContractStatus ContractStatus,

@@ -26,6 +26,7 @@ namespace Application.Contracts.GetContracts
                     contract.StartDate,
                     contract.EndDate,
                     contract.ActionDate,
+                    contract.IsActionDateManuallySet,
                     contract.NoticePeriodValue,
                     contract.NoticePeriodUnit,
                     contract.ContractStatus,

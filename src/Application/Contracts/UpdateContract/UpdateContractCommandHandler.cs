@@ -41,7 +41,8 @@ namespace Application.Contracts.UpdateContract
                 command.EndDate,
                 command.ActionDate,
                 command.NoticePeriodValue,
-                command.NoticePeriodUnit
+                command.NoticePeriodUnit,
+                command.ActionDateChanged
             );
 
             var linesToRemove = contract.ContractLines.Where(existingLine =>

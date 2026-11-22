@@ -18,6 +18,9 @@ public class ContractConfiguration : IEntityTypeConfiguration<Contract>
         builder.Property(c => c.Description)
             .HasMaxLength(2000);
 
+        builder.Property(c => c.IsActionDateManuallySet)
+            .IsRequired();
+
         // Contract -> Supplier
         builder.HasOne(c => c.Supplier)
             .WithMany()

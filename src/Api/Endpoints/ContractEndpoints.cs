@@ -85,6 +85,7 @@ namespace ContractManagement.Api.Endpoints
             request.StartDate,
             request.EndDate,
             request.ActionDate,
+            request.ActionDateChanged,
             request.NoticePeriodValue,
             request.NoticePeriodUnit,
             contractLines,

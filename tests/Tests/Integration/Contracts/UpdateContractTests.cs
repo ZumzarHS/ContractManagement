@@ -120,6 +120,7 @@ public class UpdateContractTests : BaseIntegrationTest
             StartDate: new DateOnly(2026, 2, 1),
             EndDate: new DateOnly(2027, 2, 1),
             ActionDate: new DateOnly(2026, 12, 1),
+            ActionDateChanged: true,
             NoticePeriodValue: 4,
             NoticePeriodUnit: NoticePeriodUnit.Months,
             EmployeeId: employeeB,
@@ -178,6 +179,7 @@ public class UpdateContractTests : BaseIntegrationTest
         Assert.Equal(new DateOnly(2026, 2, 1), updatedContract.StartDate);
         Assert.Equal(new DateOnly(2027, 2, 1), updatedContract.EndDate);
         Assert.Equal(new DateOnly(2026, 12, 1), updatedContract.ActionDate);
+        Assert.True(updatedContract.IsActionDateManuallySet);
         Assert.Equal(4, updatedContract.NoticePeriodValue);
         Assert.Equal(NoticePeriodUnit.Months, updatedContract.NoticePeriodUnit);
 

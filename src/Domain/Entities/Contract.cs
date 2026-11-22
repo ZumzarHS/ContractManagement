@@ -10,6 +10,7 @@ namespace ContractManagement.Domain.Entities
         public DateOnly StartDate { get; private set; }
         public DateOnly? EndDate { get; private set; }
         public DateOnly? ActionDate { get; private set; }
+        public bool IsActionDateManuallySet { get; private set; }
         public int? NoticePeriodValue { get; private set; }
         public NoticePeriodUnit? NoticePeriodUnit { get; private set; }
         public ContractStatus ContractStatus { get; private set; }
@@ -45,6 +46,10 @@ namespace ContractManagement.Domain.Entities
                 throw new ArgumentException(
                     "End date cannot be before start date.");
 
+            if (noticePeriodValue.HasValue && noticePeriodValue.Value < 0)
+                throw new ArgumentException(
+                    "Notice period value cannot be negative.");
+
             var contract = new Contract
             {
                 ContractId = Guid.NewGuid(),
@@ -59,8 +64,12 @@ namespace ContractManagement.Domain.Entities
                 ContractStatus = startDate > DateOnly.FromDateTime(DateTime.UtcNow)
                     ? ContractStatus.Pending
                     : ContractStatus.Active,
-                ActionStatus = ActionStatus.None
+                ActionStatus = ActionStatus.None,
+                IsActionDateManuallySet = actionDate.HasValue
             };
+
+            if (!actionDate.HasValue)
+                contract.RecalculateActionDate();
 
             return contract;
         }
@@ -72,7 +81,8 @@ namespace ContractManagement.Domain.Entities
             DateOnly? endDate,
             DateOnly? actionDate,
             int? noticePeriodValue,
-            NoticePeriodUnit? noticePeriodUnit)
+            NoticePeriodUnit? noticePeriodUnit,
+            bool actionDateChanged = false)
         {
             if (supplierId == Guid.Empty)
                 throw new ArgumentException("SupplierId is required.");
@@ -84,14 +94,61 @@ namespace ContractManagement.Domain.Entities
                 throw new ArgumentException(
                     "End date cannot be before start date.");
 
+            if (noticePeriodValue.HasValue && noticePeriodValue.Value < 0)
+                throw new ArgumentException(
+                    "Notice period value cannot be negative.");
+
             SupplierId = supplierId;
             Title = title;
             Description = description;
             StartDate = startDate;
             EndDate = endDate;
-            ActionDate = actionDate;
             NoticePeriodValue = noticePeriodValue;
             NoticePeriodUnit = noticePeriodUnit;
+
+            if (actionDateChanged)
+            {
+                if (actionDate.HasValue)
+                    SetActionDateManually(actionDate.Value);
+                else
+                    ClearManualActionDate();
+            }
+            else if (!IsActionDateManuallySet)
+            {
+                RecalculateActionDate();
+            }
+        }
+
+        public void SetActionDateManually(DateOnly actionDate)
+        {
+            ActionDate = actionDate;
+            IsActionDateManuallySet = true;
+        }
+
+        public void ClearManualActionDate()
+        {
+            IsActionDateManuallySet = false;
+            RecalculateActionDate();
+        }
+
+        private void RecalculateActionDate()
+        {
+            if (!EndDate.HasValue ||
+                !NoticePeriodValue.HasValue ||
+                !NoticePeriodUnit.HasValue)
+            {
+                ActionDate = null;
+                return;
+            }
+
+            var unit = NoticePeriodUnit.Value;
+            ActionDate = unit switch
+            {
+                ContractManagement.Domain.Enums.NoticePeriodUnit.Days => EndDate.Value.AddDays(-NoticePeriodValue.Value),
+                ContractManagement.Domain.Enums.NoticePeriodUnit.Months => EndDate.Value.AddMonths(-NoticePeriodValue.Value),
+                ContractManagement.Domain.Enums.NoticePeriodUnit.Years => EndDate.Value.AddYears(-NoticePeriodValue.Value),
+                _ => null
+            };
         }
 
         public void AddLine(ContractLine line)

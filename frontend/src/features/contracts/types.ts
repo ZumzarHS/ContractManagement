@@ -5,6 +5,7 @@ export interface ContractListDto {
     startDate: string;
     endDate: string | null;
     actionDate: string | null;
+    isActionDateManuallySet: boolean;
     noticePeriodValue: number | null;
     noticePeriodUnit: number | null;
     contractStatus: number;
@@ -69,6 +70,7 @@ export interface UpdateContractRequest {
     startDate: string;
     endDate: string | null;
     actionDate: string | null;
+    actionDateChanged: boolean;
     noticePeriodValue: number | null;
     noticePeriodUnit: number | null;
     contractLines: UpdateContractLineRequest[];

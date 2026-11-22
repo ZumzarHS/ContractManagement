@@ -97,6 +97,7 @@ public class CreateContractTests : BaseIntegrationTest
         Assert.NotNull(contract);
         Assert.Equal("Testkontrakt", contract.Title);
         Assert.Equal(supplier.SupplierId, contract.SupplierId);
+        Assert.True(contract.IsActionDateManuallySet);
 
         // Assert 3: Kontrollér kontraktlinjen
         var contractLine = Assert.Single(contract.ContractLines);

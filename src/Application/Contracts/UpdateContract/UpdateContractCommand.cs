@@ -10,6 +10,7 @@ namespace Application.Contracts.UpdateContract
         DateOnly StartDate,
         DateOnly? EndDate,
         DateOnly? ActionDate,
+        bool ActionDateChanged,
         int? NoticePeriodValue,
         NoticePeriodUnit? NoticePeriodUnit,
         List<UpdateContractLineCommand> ContractLines,
