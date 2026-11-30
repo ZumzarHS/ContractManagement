@@ -4,6 +4,7 @@
         {
             None,
             Upcoming,
-            RequiresAction
+            RequiresAction,
+            ActionHandled
         }
     }

@@ -5,5 +5,7 @@ public enum HistoryActionType
     ContractCreated,
     ContractUpdated,
     ActionHandled,
-    ContractRenewed
+    ContractRenewed,
+    ContractTerminated,
+    ContractNotRenewed
 }

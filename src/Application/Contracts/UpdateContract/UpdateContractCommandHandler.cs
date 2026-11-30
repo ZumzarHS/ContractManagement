@@ -10,13 +10,16 @@ namespace Application.Contracts.UpdateContract
     {
         private readonly IContractRepository _contractRepository;
         private readonly IEmployeeRepository _employees;
+        private readonly IDateProvider _dateProvider;
 
         public UpdateContractCommandHandler(
             IContractRepository contractRepository,
-            IEmployeeRepository employees)
+            IEmployeeRepository employees,
+            IDateProvider dateProvider)
         {
             _contractRepository = contractRepository;
             _employees = employees;
+            _dateProvider = dateProvider;
         }
 
         public async Task<Result> Handle(UpdateContractCommand command, CancellationToken ct)
@@ -24,16 +27,19 @@ namespace Application.Contracts.UpdateContract
             if (await _employees.GetByIdAsync(command.EmployeeId, ct) is null)
             {
                 return Result.Failure(
-                    ContractHistoryErrors.EmployeeNotFound(command.EmployeeId));
+                    ContractErrors.EmployeeNotFound(command.EmployeeId));
             }
 
             var contract = await _contractRepository.GetByIdAsync(command.ContractId, ct);
             if (contract is null)
                 return Result.Failure(Error.NotFound);
 
-            var oldValue = ContractSnapshot.Serialize(contract);
+            var today = _dateProvider.Today;
+            var oldValue = ContractSnapshot.Serialize(contract, today);
 
-            contract.UpdateDetails(
+            try
+            {
+                contract.UpdateDetails(
                 command.SupplierId,
                 command.Title,
                 command.Description,
@@ -42,8 +48,16 @@ namespace Application.Contracts.UpdateContract
                 command.ActionDate,
                 command.NoticePeriodValue,
                 command.NoticePeriodUnit,
-                command.ActionDateChanged
-            );
+                command.ActionDateChanged,
+                today);
+            }
+            catch (InvalidOperationException exception)
+            {
+                return Result.Failure(new Error(
+                    "Contracts.NotEditable",
+                    exception.Message,
+                    ErrorType.Conflict));
+            }
 
             var linesToRemove = contract.ContractLines.Where(existingLine =>
                 !command.ContractLines.Any(requestLine =>
@@ -60,7 +74,8 @@ namespace Application.Contracts.UpdateContract
                     if (contractLine is null)
                         return Result.Failure(Error.NotFound);
 
-                    contractLine.UpdateDetails(
+                    contract.UpdateLine(
+                        contractLine,
                         line.CatalogItemId,
                         line.Producer,
                         line.Model,
@@ -71,7 +86,8 @@ namespace Application.Contracts.UpdateContract
                         line.DeliveryFrequencyInterval,
                         line.DeliveryFrequencyUnit,
                         line.PaymentFrequencyInterval,
-                        line.PaymentFrequencyUnit
+                        line.PaymentFrequencyUnit,
+                        today
                     );
                 }
                 else
@@ -89,12 +105,12 @@ namespace Application.Contracts.UpdateContract
                         line.PaymentFrequencyInterval,
                         line.PaymentFrequencyUnit
                     );
-                    contract.AddLine(newContractLine);
+                    contract.AddLine(newContractLine, today);
                 }
 
             foreach (var line in linesToRemove)
             {
-                contract.RemoveLine(line);
+                contract.RemoveLine(line, today);
             }
 
             var history = ContractHistory.Create(
@@ -103,7 +119,7 @@ namespace Application.Contracts.UpdateContract
                 HistoryActionType.ContractUpdated,
                 "Contract updated",
                 oldValue,
-                ContractSnapshot.Serialize(contract));
+                ContractSnapshot.Serialize(contract, today));
             contract.AddHistory(history);
             await _contractRepository.AddHistoryAsync(history,ct);
 

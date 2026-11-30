@@ -7,17 +7,22 @@ namespace Application.Contracts.GetContracts
     public class GetContractsQueryHandler
     {
         private readonly IContractRepository _contracts;
+        private readonly IDateProvider _dateProvider;
 
-        public GetContractsQueryHandler(IContractRepository contracts)
+        public GetContractsQueryHandler(
+            IContractRepository contracts,
+            IDateProvider dateProvider)
         {
             _contracts = contracts;
+            _dateProvider = dateProvider;
         }
         public async Task<Result<IReadOnlyList<ContractListResponse>>> Handle(
             GetContractsQuery query,
             CancellationToken ct)
         {
             var contracts = await _contracts.GetAllAsync(ct);
-           
+            var today = _dateProvider.Today;
+
             var response = contracts
                 .Select(contract => new ContractListResponse(
                     contract.ContractId,
@@ -29,8 +34,8 @@ namespace Application.Contracts.GetContracts
                     contract.IsActionDateManuallySet,
                     contract.NoticePeriodValue,
                     contract.NoticePeriodUnit,
-                    contract.ContractStatus,
-                    contract.ActionStatus,
+                    contract.GetContractStatus(today),
+                    contract.GetActionStatus(today),
                     contract.SupplierId,
                     contract.Supplier.Name
                 ))

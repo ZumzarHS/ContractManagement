@@ -10,13 +10,16 @@ namespace Application.Contracts.CreateContract
     {
         private readonly IContractRepository _contracts;
         private readonly IEmployeeRepository _employees;
+        private readonly IDateProvider _dateProvider;
 
         public CreateContractCommandHandler(
             IContractRepository contracts,
-            IEmployeeRepository employees)
+            IEmployeeRepository employees,
+            IDateProvider dateProvider)
         {
             _contracts = contracts;
             _employees = employees;
+            _dateProvider = dateProvider;
         }
 
         public async Task<Result<Guid>> Handle(CreateContractCommand command, CancellationToken ct)
@@ -24,9 +27,10 @@ namespace Application.Contracts.CreateContract
             if (await _employees.GetByIdAsync(command.EmployeeId, ct) is null)
             {
                 return Result<Guid>.Failure(
-                    ContractHistoryErrors.EmployeeNotFound(command.EmployeeId));
+                    ContractErrors.EmployeeNotFound(command.EmployeeId));
             }
 
+            var today = _dateProvider.Today;
             var contract = Contract.Create(
                 command.SupplierId, 
                 command.Title, 
@@ -35,8 +39,8 @@ namespace Application.Contracts.CreateContract
                 command.EndDate,                     
                 command.ActionDate,
                 command.NoticePeriodValue,
-                command.NoticePeriodUnit
-                );
+                command.NoticePeriodUnit,
+                today);
 
             foreach (var line in command.ContractLines)
             {
@@ -53,7 +57,7 @@ namespace Application.Contracts.CreateContract
                     line.PaymentFrequencyInterval,
                     line.PaymentFrequencyUnit
                     );
-                contract.AddLine(contractLine);
+                contract.AddLine(contractLine, today);
             }
 
             contract.AddHistory(ContractHistory.Create(
@@ -62,7 +66,7 @@ namespace Application.Contracts.CreateContract
                 HistoryActionType.ContractCreated,
                 "Contract created",
                 oldValue: null,
-                newValue: ContractSnapshot.Serialize(contract)));
+                newValue: ContractSnapshot.Serialize(contract, today)));
 
             await _contracts.AddAsync(contract, ct);
             return Result<Guid>.Success(contract.ContractId);

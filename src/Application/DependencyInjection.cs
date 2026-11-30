@@ -2,6 +2,7 @@
 using Application.Contracts.CreateContract;
 using Application.Contracts.GetContractById;
 using Application.Contracts.GetContracts;
+using Application.Contracts.HandleAction;
 using Application.Contracts.UpdateContract;
 using Application.Suppliers.CreateSupplier;
 using Application.Suppliers.GetSupplierById;
@@ -22,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<GetContractByIdQueryHandler>();
         services.AddScoped<GetContractsQueryHandler>();
         services.AddScoped<UpdateContractCommandHandler>();
+        services.AddScoped<HandleContractActionCommandHandler>();
 
         // Suppliers
         services.AddScoped<CreateSupplierCommandHandler>();

@@ -117,7 +117,7 @@ public class UpdateContractTests : BaseIntegrationTest
             SupplierId: supplier.SupplierId,
             Title: "Opdateret testkontrakt",
             Description: "Opdateret integrationstest",
-            StartDate: new DateOnly(2026, 2, 1),
+            StartDate: new DateOnly(2026, 1, 1),
             EndDate: new DateOnly(2027, 2, 1),
             ActionDate: new DateOnly(2026, 12, 1),
             ActionDateChanged: true,
@@ -176,7 +176,7 @@ public class UpdateContractTests : BaseIntegrationTest
         // Assert: Kontroller, at opdateringen lykkedes
         Assert.Equal("Opdateret testkontrakt", updatedContract.Title);
         Assert.Equal("Opdateret integrationstest", updatedContract.Description);
-        Assert.Equal(new DateOnly(2026, 2, 1), updatedContract.StartDate);
+        Assert.Equal(new DateOnly(2026, 1, 1), updatedContract.StartDate);
         Assert.Equal(new DateOnly(2027, 2, 1), updatedContract.EndDate);
         Assert.Equal(new DateOnly(2026, 12, 1), updatedContract.ActionDate);
         Assert.True(updatedContract.IsActionDateManuallySet);

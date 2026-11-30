@@ -37,18 +37,12 @@ namespace ContractManagement.Domain.Entities
             int paymentFrequencyInterval,
             FrequencyUnit paymentFrequencyUnit)
         {
-            if (catalogItemId == Guid.Empty)
-                throw new ArgumentException("CatalogItemId is required.");
-
-            if (price < 0)
-                throw new ArgumentException("Price cannot be negative.");
-
-            if (quantity.HasValue && quantity.Value <= 0)
-                throw new ArgumentException("Quantity must be positive.");
-
-            if (paymentFrequencyInterval <= 0)
-                throw new ArgumentException(
-                    "Payment frequency interval must be positive.");
+            ValidateDetails(
+                 catalogItemId,
+                 price,
+                 quantity,
+                 paymentFrequencyInterval
+                 );
 
             return new ContractLine
             {
@@ -68,22 +62,53 @@ namespace ContractManagement.Domain.Entities
         }
         internal void SetContract(Contract contract)
         {
+            ArgumentNullException.ThrowIfNull(contract);
+
+            if (ContractId != Guid.Empty)
+                throw new InvalidOperationException(
+                    "Contract line already belongs to a contract.");
+
             Contract = contract;
             ContractId = contract.ContractId;
         }
 
-        public void UpdateDetails(
-    Guid catalogItemId,
-    string? producer,
-    string? model,
-    decimal price,
-    int? quantity,
-    string? description,
-    decimal? initialAmount,
-    int? deliveryFrequencyInterval,
-    FrequencyUnit? deliveryFrequencyUnit,
-    int paymentFrequencyInterval,
-    FrequencyUnit paymentFrequencyUnit)
+        internal void UpdateDetails(
+            Guid catalogItemId,
+            string? producer,
+            string? model,
+            decimal price,
+            int? quantity,
+            string? description,
+            decimal? initialAmount,
+            int? deliveryFrequencyInterval,
+            FrequencyUnit? deliveryFrequencyUnit,
+            int paymentFrequencyInterval,
+            FrequencyUnit paymentFrequencyUnit)
+        {
+            ValidateDetails(
+                catalogItemId,
+                price,
+                quantity,
+                paymentFrequencyInterval);
+
+            CatalogItemId = catalogItemId;
+            Producer = producer;
+            Model = model;
+            Price = price;
+            Quantity = quantity;
+            Description = description;
+            InitialAmount = initialAmount;
+            DeliveryFrequencyInterval = deliveryFrequencyInterval;
+            DeliveryFrequencyUnit = deliveryFrequencyUnit;
+            PaymentFrequencyInterval = paymentFrequencyInterval;
+            PaymentFrequencyUnit = paymentFrequencyUnit;
+        }
+
+        private static void ValidateDetails(
+            Guid catalogItemId,
+            decimal price,
+            int? quantity,
+            int paymentFrequencyInterval)
         {
             if (catalogItemId == Guid.Empty)
                 throw new ArgumentException("CatalogItemId is required.");
@@ -97,18 +122,6 @@ namespace ContractManagement.Domain.Entities
             if (paymentFrequencyInterval <= 0)
                 throw new ArgumentException(
                     "Payment frequency interval must be positive.");
-
-            CatalogItemId = catalogItemId;
-            Producer = producer;
-            Model = model;
-            Price = price;
-            Quantity = quantity;
-            Description = description;
-            InitialAmount = initialAmount;
-            DeliveryFrequencyInterval = deliveryFrequencyInterval;
-            DeliveryFrequencyUnit = deliveryFrequencyUnit;
-            PaymentFrequencyInterval = paymentFrequencyInterval;
-            PaymentFrequencyUnit = paymentFrequencyUnit;
         }
     }
 }

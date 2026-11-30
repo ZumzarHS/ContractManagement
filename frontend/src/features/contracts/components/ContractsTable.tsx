@@ -10,6 +10,7 @@ import {
     Typography,
 } from "@mui/material";
 import type { ContractListDto } from "../types";
+import { getActionStatusLabel } from "../contractStatus";
 
 interface ContractsTableProps {
     contracts: ContractListDto[];
@@ -25,6 +26,8 @@ export default function ContractsTable({ contracts }: ContractsTableProps) {
                         <TableCell>Start date</TableCell>
                         <TableCell>End date</TableCell>
                         <TableCell>Supplier</TableCell>
+                        <TableCell>Action date</TableCell>
+                        <TableCell>Action status</TableCell>
                     </TableRow>
                 </TableHead>
 
@@ -50,6 +53,8 @@ export default function ContractsTable({ contracts }: ContractsTableProps) {
                                 {contract.endDate ?? "No end date"}
                             </TableCell>
                             <TableCell>{contract.supplierName}</TableCell>
+                            <TableCell>{contract.actionDate ?? "—"}</TableCell>
+                            <TableCell>{getActionStatusLabel(contract.actionStatus)}</TableCell>
                         </TableRow>
                     ))}
                 </TableBody>

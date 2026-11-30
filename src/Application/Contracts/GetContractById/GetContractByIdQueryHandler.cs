@@ -7,10 +7,14 @@ namespace Application.Contracts.GetContractById;
 public class GetContractByIdQueryHandler
 {
     private readonly IContractRepository _contracts;
+    private readonly IDateProvider _dateProvider;
 
-    public GetContractByIdQueryHandler(IContractRepository contracts)
+    public GetContractByIdQueryHandler(
+        IContractRepository contracts,
+        IDateProvider dateProvider)
     {
         _contracts = contracts;
+        _dateProvider = dateProvider;
     }
 
     public async Task<Result<ContractResponse>> Handle(
@@ -25,6 +29,7 @@ public class GetContractByIdQueryHandler
                 ContractErrors.NotFound(query.ContractId));
         }
 
+        var today = _dateProvider.Today;
         var latestHistory = contract.History
             .OrderByDescending(h => h.Timestamp)
             .FirstOrDefault();
@@ -39,8 +44,8 @@ public class GetContractByIdQueryHandler
             contract.IsActionDateManuallySet,
             contract.NoticePeriodValue,
             contract.NoticePeriodUnit,
-            contract.ContractStatus,
-            contract.ActionStatus,
+            contract.GetContractStatus(today),
+            contract.GetActionStatus(today),
             contract.SupplierId,
             contract.Supplier.Name,
             contract.ContractLines.Select(cl => new ContractLineResponse(

@@ -1,3 +1,11 @@
+export const ContractAction = {
+    Renew: 0,
+    Terminate: 1,
+    DoNotRenew: 2,
+} as const;
+
+export type ContractAction = typeof ContractAction[keyof typeof ContractAction];
+
 export interface ContractListDto {
     contractId: string;
     title: string;

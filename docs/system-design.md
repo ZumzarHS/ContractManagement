@@ -84,6 +84,7 @@ Repræsenterer en leverandør, som virksomheden har eller har haft kontrakter me
 - StartDate
 - EndDate - nullable
 - ActionDate - nullable
+- IsActionDateManuallySet
 - NoticePeriodValue - nullable
 - NoticePeriodUnit - nullable
 - ContractStatus
@@ -91,7 +92,9 @@ Repræsenterer en leverandør, som virksomheden har eller har haft kontrakter me
 - PreviousContractId (FK) - nullable
 
 **Formål:**
-Repræsenterer en kontrakt, som virksomheden har indgået med én leverandør. Indeholder kontraktens titel, en eventuel beskrivelse samt start- og slutdato. Indeholder desuden kontraktens opsigelsesvilkår og en handlingsdato, der angiver, hvornår medarbejderen skal tage stilling til kontrakten. Kontraktens status beskriver dens aktuelle livscyklus, mens handlingsstatus angiver, om der kræves en handling fra en medarbejder. Hvis kontrakten er oprettet som led i en fornyelse, kan den referere til den tidligere kontrakt.
+Repræsenterer en kontrakt, som virksomheden har indgået med én leverandør. Indeholder kontraktens titel, en eventuel beskrivelse samt start- og slutdato. EndDate er den sidste dag, kontrakten er gældende. ContractStatus beskriver kontraktens livscyklus med værdierne Pending, Active, Completed og Terminated. Statussen Terminated lagres eksplicit og har altid forrang; de effektive statusser Pending, Active og Completed beregnes dynamisk ved læsning ud fra StartDate, EndDate og dags dato. En kontrakt er Active til og med EndDate og bliver Completed dagen efter. En kontrakt uden EndDate forbliver Active, indtil den afbrydes eksplicit og bliver Terminated. Statusberegningen kræver ikke et baggrundsjob.
+
+ActionStatus beskriver status for kontraktens handlingscyklus og har værdierne None, Upcoming, RequiresAction og ActionHandled. Som udgangspunkt beregnes handlingsstatus ud fra ActionDate. En kontrakt uden ActionDate har status None, medmindre en konkret handling, der ikke kræver en handlingsdato, medfører, at kontrakten markeres som ActionHandled. Dette gælder eksempelvis ved eksplicit afbrydelse af kontrakten. ActionDate er en påmindelsesdato, ikke en juridisk opsigelsesdato. Den beregnes som udgangspunkt ud fra EndDate og NoticePeriod, når alle nødvendige oplysninger er tilgængelige; ellers er den automatisk beregnede dato null. En manuelt angivet dato markeres med IsActionDateManuallySet og har forrang for den automatisk beregnede dato. Ændringer i EndDate eller NoticePeriod overskriver ikke en manuelt angivet dato. Når den manuelle dato fjernes, genoptages automatisk beregning. ActionStatus er None uden ActionDate, Upcoming når ActionDate ligger fra dagen efter dags dato til og med 30 dage frem, og RequiresAction fra og med ActionDate. ActionHandled kræver, at en konkret handling eller beslutning og dens udfald er registreret i ContractHistory sammen med medarbejder og tidspunkt. I første version har hver kontrakt én handlingscyklus, og almindelig redigering nulstiller ikke ActionHandled. En fornyelse opretter en selvstændig kontrakt med egen ActionDate og ActionStatus. Hvis kontrakten er oprettet som led i en fornyelse, refererer den til den tidligere kontrakt via PreviousContract.
 
 
 ### ContractLine
@@ -142,7 +145,7 @@ Repræsenterer en medarbejder i virksomheden. Bruges til at registrere, hvilken 
 - NewValue (JSON) - nullable
 
 **Formål:**
-Registrerer historikken for en kontrakt, herunder oprettelse, væsentlige ændringer og håndtering af kontraktrelaterede handlinger. Hver historikpost knyttes til den relevante kontrakt og registrerer, hvilken medarbejder der udførte handlingen, samt dato og tidspunkt for hændelsen. Ved ændringer gemmes de relevante tidligere og nye værdier i JSON-format, så flere ændringer kan samles i én historikpost. En valgfri beskrivelse giver medarbejderen mulighed for at tilføje yderligere kommentarer. Historikposter bevares og overskrives ikke.
+Registrerer historikken for en kontrakt, herunder oprettelse, væsentlige ændringer og håndtering af kontraktrelaterede handlinger. Hver historikpost knyttes til den relevante kontrakt og registrerer, hvilken medarbejder der udførte handlingen, samt dato og tidspunkt for hændelsen. Ved ændringer gemmes de relevante tidligere og nye værdier i JSON-format, så flere ændringer kan samles i én historikpost. En valgfri beskrivelse giver medarbejderen mulighed for at tilføje yderligere kommentarer. For en handling, der markeres som ActionHandled, skal historikposten beskrive den konkrete handling eller beslutning og dens udfald; registreringen af udfaldet og markeringen som håndteret skal ske samlet. En ren visning eller gennemgang af kontrakten er ikke en sådan handling. En fornyelse registreres som en konkret handling, hvor den nye kontrakt oprettes selvstændigt og refererer til den tidligere kontrakt; en opsigelse registreres med den tilhørende konsekvens for kontraktens status. Historikposter bevares og overskrives ikke.
 
 ## Relationer
 Supplier (1:N) Contract

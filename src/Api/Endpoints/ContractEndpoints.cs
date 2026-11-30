@@ -1,6 +1,7 @@
 ﻿using Application.Contracts.CreateContract;
 using Application.Contracts.GetContracts;
 using Application.Contracts.GetContractById;
+using Application.Contracts.HandleAction;
 using ContractManagement.Api.Common;
 using Application.Contracts.UpdateContract;
 using Api.Contracts;
@@ -18,6 +19,7 @@ namespace ContractManagement.Api.Endpoints
             group.MapGet("/", GetContracts);
             group.MapGet("/{contractId:guid}", GetContractById);
             group.MapPut("/{contractId:guid}", UpdateContract);
+            group.MapPost("/{contractId:guid}/handle-action", HandleContractAction);
         }
 
         private static async Task<IResult> CreateContract(
@@ -59,6 +61,24 @@ namespace ContractManagement.Api.Endpoints
             }
             return Results.Ok(result.Value);
         }
+        private static async Task<IResult> HandleContractAction(
+            Guid contractId,
+            HandleContractActionRequest request,
+            HandleContractActionCommandHandler handler,
+            CancellationToken ct)
+        {
+            var result = await handler.Handle(
+                new HandleContractActionCommand(
+                    contractId,
+                    request.EmployeeId,
+                    request.Action),
+                ct);
+
+            return result.IsFailure
+                ? result.ToProblemDetails()
+                : Results.NoContent();
+        }
+
         private static async Task<IResult> UpdateContract(Guid contractId, UpdateContractRequest request, UpdateContractCommandHandler handler, CancellationToken ct)
         {
             var contractLines = request.ContractLines.Select(line =>

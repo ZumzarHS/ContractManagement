@@ -1,5 +1,6 @@
-import { apiGet, apiPost, apiPut } from "../../../lib/apiClient";
+import { apiGet, apiPost, apiPostNoContent, apiPut } from "../../../lib/apiClient";
 import type {
+    ContractAction,
     ContractDto,
     CreateContractRequest,
     UpdateContractRequest,
@@ -19,4 +20,15 @@ export function createContract(contract: CreateContractRequest): Promise<string>
 
 export function updateContractById(contractId: string,contract: UpdateContractRequest,): Promise<void> {
     return apiPut<UpdateContractRequest>(`/contracts/${contractId}`, contract);
+}
+
+export function handleContractAction(
+    contractId: string,
+    employeeId: string,
+    action: ContractAction,
+): Promise<void> {
+    return apiPostNoContent(`/contracts/${contractId}/handle-action`, {
+        employeeId,
+        action,
+    });
 }

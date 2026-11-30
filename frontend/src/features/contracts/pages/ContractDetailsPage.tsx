@@ -6,16 +6,27 @@ import {
     Stack,
     Typography,
 } from "@mui/material";
-import { getContractById } from "../api/contractsApi";
+import { getContractById, handleContractAction } from "../api/contractsApi";
 import ContractLinesTable from "../components/ContractLinesTable";
-import type { ContractDto } from "../types";
-import { formatNoticePeriod, getContractStatusLabel, getActionStatusLabel } from "../contractStatus";
+import { ContractAction, type ContractDto } from "../types";
+import {
+    ActionStatus,
+    ContractStatus,
+    formatNoticePeriod,
+    getActionStatusLabel,
+    getActionStatusReason,
+    getContractStatusLabel,
+} from "../contractStatus";
 import Detail from "../../../components/Detail";
+import { useEmployee } from "../../employees/hooks/useEmployee";
 
 function ContractDetailsPage() {
     const { contractId } = useParams<{ contractId: string }>();
     const navigate = useNavigate();
+    const { selectedEmployee } = useEmployee();
     const [contract, setContract] = useState<ContractDto | null>(null);
+    const [isHandlingAction, setIsHandlingAction] = useState(false);
+    const [actionError, setActionError] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(true);
 
@@ -60,6 +71,45 @@ function ContractDetailsPage() {
         return <div>Contract was not found.</div>;
     }
 
+    const hasAvailableAction =
+        contract.actionStatus === ActionStatus.Upcoming ||
+        contract.actionStatus === ActionStatus.RequiresAction;
+    const isOpenContract =
+        contract.contractStatus === ContractStatus.Pending ||
+        contract.contractStatus === ContractStatus.Active;
+    const canTerminate = hasAvailableAction && isOpenContract;
+    const canDoNotRenew =
+        (hasAvailableAction && isOpenContract) ||
+        (contract.contractStatus === ContractStatus.Completed &&
+            contract.actionStatus === ActionStatus.RequiresAction);
+
+    async function performContractAction(action: ContractAction) {
+        if (!selectedEmployee || !contractId) {
+            setActionError("Select an employee before performing this action.");
+            return;
+        }
+
+        setActionError(null);
+        setIsHandlingAction(true);
+        try {
+            await handleContractAction(
+                contractId,
+                selectedEmployee.employeeId,
+                action,
+            );
+            setContract(await getContractById(contractId));
+        } catch (error: unknown) {
+            setActionError(
+                error instanceof Error ? error.message : "The action could not be completed.",
+            );
+        } finally {
+            setIsHandlingAction(false);
+        }
+    }
+    const isEditable =
+        contract.contractStatus !== ContractStatus.Completed &&
+        contract.contractStatus !== ContractStatus.Terminated;
+
     return (
         <div>
             <Stack
@@ -67,12 +117,34 @@ function ContractDetailsPage() {
                 sx={{ mb: 3, justifyContent: "space-between", alignItems: "center" }}
             >
                 <Typography variant="h4">{contract.title}</Typography>
-                <Button
-                    variant="contained"
-                    onClick={() => navigate(`/contracts/${contract.contractId}/edit`)}
-                >
-                    Edit Contract
-                </Button>
+                <Stack direction="row" spacing={1}>
+                    {canTerminate && (
+                        <Button
+                            variant="outlined"
+                            onClick={() => performContractAction(ContractAction.Terminate)}
+                            disabled={isHandlingAction || !selectedEmployee}
+                        >
+                            {isHandlingAction ? "Saving..." : "Terminate"}
+                        </Button>
+                    )}
+                    {canDoNotRenew && (
+                        <Button
+                            variant="outlined"
+                            onClick={() => performContractAction(ContractAction.DoNotRenew)}
+                            disabled={isHandlingAction || !selectedEmployee}
+                        >
+                            {isHandlingAction ? "Saving..." : "Do not renew"}
+                        </Button>
+                    )}
+                    {isEditable && (
+                        <Button
+                            variant="contained"
+                            onClick={() => navigate(`/contracts/${contract.contractId}/edit`)}
+                        >
+                            Edit Contract
+                        </Button>
+                    )}
+                </Stack>
             </Stack>
 
             <Stack direction="row" spacing={1} sx={{ mb: 3, alignItems: "center", color: "text.secondary" }}>
@@ -90,6 +162,8 @@ function ContractDetailsPage() {
                         : "Unknown date"}`}
                 </Typography>
             </Stack>
+
+            {actionError && <Typography color="error" sx={{ mb: 2 }}>{actionError}</Typography>}
 
             <Paper sx={{ p: 3 }}>
                 <Stack spacing={2}>
@@ -113,6 +187,9 @@ function ContractDetailsPage() {
                         label="Action status"
                         value={getActionStatusLabel(contract.actionStatus)}
                     />
+                    <Typography variant="body2" color="text.secondary">
+                        {getActionStatusReason(contract.actionStatus)}
+                    </Typography>
                     <Detail label="Supplier Name" value={contract.supplierName} />
                 </Stack>
             </Paper>

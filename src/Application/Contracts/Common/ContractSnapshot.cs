@@ -5,7 +5,7 @@ namespace Application.Contracts.Common;
 
 public static class ContractSnapshot
 {
-    public static string Serialize(Contract contract)
+    public static string Serialize(Contract contract, DateOnly today)
     {
         var snapshot = new
         {
@@ -19,8 +19,8 @@ public static class ContractSnapshot
             contract.IsActionDateManuallySet,
             contract.NoticePeriodValue,
             contract.NoticePeriodUnit,
-            contract.ContractStatus,
-            contract.ActionStatus,
+            ContractStatus = contract.GetContractStatus(today),
+            ActionStatus = contract.GetActionStatus(today),
             ContractLines = contract.ContractLines.Select(line => new
             {
                 line.ContractLineId,
