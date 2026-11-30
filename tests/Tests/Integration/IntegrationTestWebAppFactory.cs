@@ -14,7 +14,8 @@ namespace Tests.Integration;
     public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         private readonly string _connectionString =
-        @"Server=.\SQLEXPRESS;Database=ContractManagementTestDb;Trusted_Connection=True;TrustServerCertificate=True;";
+            Environment.GetEnvironmentVariable("TEST_DB_CONNECTION_STRING")
+            ?? @"Server=.\SQLEXPRESS;Database=ContractManagementTestDb;Trusted_Connection=True;TrustServerCertificate=True;";
         private DbConnection _dbConnection = default!;
         private Respawner _respawner = default!;
 
